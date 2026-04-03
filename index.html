@@ -1,0 +1,218 @@
+
+<style>
+  #stroop-app { font-family: var(--font-sans); padding: 1.5rem 0; min-height: 480px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .screen { width: 100%; max-width: 560px; display: none; flex-direction: column; align-items: center; gap: 1.5rem; }
+  .screen.active { display: flex; }
+  .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.5rem 1.75rem; width: 100%; }
+  h2 { font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin: 0 0 0.75rem; }
+  p, li { font-size: 14px; color: var(--color-text-secondary); line-height: 1.6; margin: 0 0 0.5rem; }
+  ol { padding-left: 1.25rem; margin: 0.5rem 0; }
+  .btn-primary { background: var(--color-text-primary); color: var(--color-background-primary); border: none; border-radius: var(--border-radius-md); padding: 10px 28px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: var(--font-sans); }
+  .btn-primary:hover { opacity: 0.85; }
+  .progress-bar { width: 100%; height: 3px; background: var(--color-border-tertiary); border-radius: 2px; }
+  .progress-fill { height: 100%; background: var(--color-text-primary); border-radius: 2px; transition: width 0.2s; }
+  .trial-counter { font-size: 13px; color: var(--color-text-tertiary); }
+  .stimulus { font-size: 52px; font-weight: 500; letter-spacing: 2px; min-height: 80px; display: flex; align-items: center; justify-content: center; margin: 1rem 0; }
+  .response-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+  .resp-btn { border-radius: var(--border-radius-md); padding: 14px 8px; font-size: 15px; font-weight: 500; cursor: pointer; border: 2px solid transparent; transition: transform 0.08s, opacity 0.15s; font-family: var(--font-sans); letter-spacing: 0.5px; }
+  .resp-btn:active { transform: scale(0.96); }
+  .resp-btn.correct { animation: flash-correct 0.3s; }
+  .resp-btn.wrong { animation: flash-wrong 0.3s; }
+  @keyframes flash-correct { 0%,100%{opacity:1} 50%{opacity:0.6} }
+  @keyframes flash-wrong { 0%,100%{opacity:1} 25%,75%{opacity:0.4} }
+  .fixation { font-size: 36px; color: var(--color-text-tertiary); }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+  .stat-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem; text-align: center; }
+  .stat-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+  .stat-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .stat-unit { font-size: 12px; color: var(--color-text-tertiary); }
+  .copy-box { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 1rem; font-size: 13px; font-family: var(--font-mono); color: var(--color-text-secondary); line-height: 1.8; width: 100%; box-sizing: border-box; word-break: break-word; }
+  .btn-copy { background: transparent; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 8px 20px; font-size: 13px; cursor: pointer; font-family: var(--font-sans); color: var(--color-text-primary); }
+  .btn-copy:hover { background: var(--color-background-secondary); }
+  .instruct-note { font-size: 13px; color: var(--color-text-tertiary); font-style: italic; }
+  .phase-label { font-size: 12px; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 1px; }
+</style>
+
+<div id="stroop-app">
+  <div class="screen active" id="screen-intro">
+    <div class="card">
+      <h2>Test de Stroop — Control inhibitorio</h2>
+      <p>Verás una palabra escrita en un color. Tu tarea es <strong style="color: var(--color-text-primary); font-weight: 500;">identificar el COLOR de la tinta</strong>, no lo que dice la palabra.</p>
+      <ol>
+        <li>Aparece una palabra: por ejemplo <span style="color: #E24B4A; font-weight:500;">AZUL</span></li>
+        <li>La tinta es <span style="color:#E24B4A; font-weight:500;">roja</span> → debes presionar <strong style="font-weight:500;">ROJO</strong></li>
+        <li>Responde lo más rápido posible sin cometer errores</li>
+      </ol>
+      <p class="instruct-note" style="margin-top: 0.75rem;">Usa el dispositivo en silencio, sin distracciones. 24 ensayos en total.</p>
+    </div>
+    <button class="btn-primary" onclick="startTest()">Comenzar test</button>
+  </div>
+
+  <div class="screen" id="screen-fixation">
+    <div class="card" style="text-align:center; min-height: 260px; justify-content: center; display: flex; flex-direction: column; align-items: center; gap: 1rem;">
+      <span class="fixation">+</span>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-trial">
+    <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+      <span class="trial-counter" id="trial-counter">Ensayo 1 / 24</span>
+      <span class="phase-label" id="phase-label"></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="card" style="text-align:center; min-height: 200px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+      <div class="stimulus" id="stimulus">ROJO</div>
+    </div>
+    <div class="response-grid" id="response-grid"></div>
+  </div>
+
+  <div class="screen" id="screen-results">
+    <div class="card">
+      <h2>Resultados</h2>
+      <div class="stat-grid" id="stat-grid"></div>
+    </div>
+    <div class="card">
+      <p style="font-size:13px; color:var(--color-text-secondary); margin-bottom: 0.75rem;">Copia este resumen en el formulario de Google:</p>
+      <div class="copy-box" id="copy-box"></div>
+    </div>
+    <div style="display:flex; gap: 10px;">
+      <button class="btn-copy" onclick="copyResults()">Copiar resultados</button>
+      <button class="btn-copy" onclick="resetTest()">Repetir test</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const WORDS = ['ROJO','AZUL','VERDE','AMARILLO'];
+const COLORS = {
+  'ROJO':   { hex: '#E24B4A', name: 'ROJO' },
+  'AZUL':   { hex: '#378ADD', name: 'AZUL' },
+  'VERDE':  { hex: '#3B6D11', name: 'VERDE' },
+  'AMARILLO':{ hex: '#BA7517', name: 'AMARILLO' }
+};
+
+function buildTrials() {
+  let trials = [];
+  const congruentMap = [
+    ['ROJO','ROJO'],['AZUL','AZUL'],['VERDE','VERDE'],['AMARILLO','AMARILLO'],
+    ['ROJO','ROJO'],['AZUL','AZUL'],['VERDE','VERDE'],['AMARILLO','AMARILLO'],
+    ['ROJO','ROJO'],['AZUL','AZUL'],['VERDE','VERDE'],['AMARILLO','AMARILLO']
+  ];
+  const incongruentMap = [
+    ['ROJO','AZUL'],['ROJO','VERDE'],['ROJO','AMARILLO'],
+    ['AZUL','ROJO'],['AZUL','VERDE'],['AZUL','AMARILLO'],
+    ['VERDE','ROJO'],['VERDE','AZUL'],['VERDE','AMARILLO'],
+    ['AMARILLO','ROJO'],['AMARILLO','AZUL'],['AMARILLO','VERDE']
+  ];
+  congruentMap.forEach(([w,c]) => trials.push({word:w, color:c, type:'congruente'}));
+  incongruentMap.forEach(([w,c]) => trials.push({word:w, color:c, type:'incongruente'}));
+  for (let i = trials.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [trials[i], trials[j]] = [trials[j], trials[i]];
+  }
+  return trials;
+}
+
+let trials = [], current = 0, startTime = 0;
+let results = { congruente: [], incongruente: [] };
+let errors = 0, blocked = false;
+
+function buildResponseGrid() {
+  const grid = document.getElementById('response-grid');
+  grid.innerHTML = '';
+  WORDS.forEach(w => {
+    const btn = document.createElement('button');
+    btn.className = 'resp-btn';
+    btn.textContent = w;
+    btn.style.background = COLORS[w].hex;
+    btn.style.color = '#fff';
+    btn.onclick = () => respond(w);
+    grid.appendChild(btn);
+  });
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startTest() {
+  trials = buildTrials();
+  current = 0;
+  errors = 0;
+  results = { congruente: [], incongruente: [] };
+  buildResponseGrid();
+  showFixation();
+}
+
+function showFixation() {
+  showScreen('screen-fixation');
+  setTimeout(() => showTrial(), 600);
+}
+
+function showTrial() {
+  if (current >= trials.length) { showResults(); return; }
+  const t = trials[current];
+  document.getElementById('trial-counter').textContent = `Ensayo ${current+1} / 24`;
+  document.getElementById('phase-label').textContent = t.type;
+  document.getElementById('progress-fill').style.width = ((current/24)*100)+'%';
+  const stim = document.getElementById('stimulus');
+  stim.textContent = t.word;
+  stim.style.color = COLORS[t.color].hex;
+  blocked = false;
+  showScreen('screen-trial');
+  startTime = performance.now();
+}
+
+function respond(answer) {
+  if (blocked) return;
+  blocked = true;
+  const rt = performance.now() - startTime;
+  const t = trials[current];
+  const correct = answer === t.color;
+  if (!correct) errors++;
+  results[t.type].push({ rt, correct });
+  current++;
+  setTimeout(showFixation, 150);
+}
+
+function avg(arr) {
+  const valid = arr.filter(r => r.correct).map(r => r.rt);
+  if (!valid.length) return 0;
+  return valid.reduce((a,b)=>a+b,0)/valid.length;
+}
+
+function showResults() {
+  showScreen('screen-results');
+  const avgC = avg(results.congruente);
+  const avgI = avg(results.incongruente);
+  const effect = avgI - avgC;
+  const totalErrors = errors;
+
+  const stats = [
+    { label: 'TR congruente (prom.)', value: Math.round(avgC), unit: 'ms' },
+    { label: 'TR incongruente (prom.)', value: Math.round(avgI), unit: 'ms' },
+    { label: 'Efecto Stroop', value: Math.round(effect), unit: 'ms' },
+    { label: 'Errores', value: totalErrors, unit: `/ 24` }
+  ];
+
+  const grid = document.getElementById('stat-grid');
+  grid.innerHTML = '';
+  stats.forEach(s => {
+    grid.innerHTML += `<div class="stat-card"><div class="stat-label">${s.label}</div><div class="stat-value">${s.value} <span class="stat-unit">${s.unit}</span></div></div>`;
+  });
+
+  const copyText = `Stroop — TR_congruente: ${Math.round(avgC)} ms | TR_incongruente: ${Math.round(avgI)} ms | Efecto_Stroop: ${Math.round(effect)} ms | Errores: ${totalErrors}/24`;
+  document.getElementById('copy-box').textContent = copyText;
+}
+
+function copyResults() {
+  const text = document.getElementById('copy-box').textContent;
+  navigator.clipboard.writeText(text).catch(() => {});
+  const btn = event.target;
+  btn.textContent = 'Copiado';
+  setTimeout(() => btn.textContent = 'Copiar resultados', 2000);
+}
+
+function resetTest() { showScreen('screen-intro'); }
+</script>
